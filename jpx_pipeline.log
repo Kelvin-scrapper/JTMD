@@ -1,57 +1,46 @@
-2025-10-21 10:25:08,457 - INFO - ==========================================================
-2025-10-21 10:25:08,457 - INFO -           STARTING JPX AUTOMATED DATA PIPELINE
-2025-10-21 10:25:08,457 - INFO - ==========================================================
-2025-10-21 10:25:08,467 - INFO - Configuration loaded for Target: 09-2025.
-2025-10-21 10:25:08,468 - INFO - Download Path: 'data/raw_downloads' | Output Path: 'data/final_output'
-2025-10-21 10:25:08,469 - INFO - ============================================================
-2025-10-21 10:25:08,469 - INFO - 🚀 Starting JPX Downloader for Sep. 2025
-2025-10-21 10:25:08,469 - INFO - ============================================================
-2025-10-21 10:25:08,469 - INFO - Running downloader in HEADLESS mode.
-2025-10-21 10:25:09,743 - INFO - patching driver executable C:\Users\Execo Training\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
-2025-10-21 10:25:12,733 - INFO - Navigating to JPX website: https://www.jpx.co.jp/english/markets/statistics-equities/investor-type/index.html
-2025-10-21 10:25:40,063 - INFO - Cookie banner not found or already accepted.
-2025-10-21 10:25:40,064 - INFO - 
+2026-03-11 12:05:19,855 - INFO - ==========================================================
+2026-03-11 12:05:19,856 - INFO -           STARTING JPX AUTOMATED DATA PIPELINE
+2026-03-11 12:05:19,856 - INFO - ==========================================================
+2026-03-11 12:05:19,858 - INFO - Configuration loaded. Target: AUTO-DETECT.
+2026-03-11 12:05:19,858 - INFO - Download Path: 'data/raw_downloads' | Output Path: 'output'
+2026-03-11 12:05:19,883 - INFO - ============================================================
+2026-03-11 12:05:19,883 - INFO - 🚀 Starting JPX Downloader for None None
+2026-03-11 12:05:19,883 - INFO - ============================================================
+2026-03-11 12:05:19,885 - INFO - Running downloader in HEADLESS mode.
+2026-03-11 12:05:19,886 - INFO - Detected Chrome version: 145. Using matching ChromeDriver.
+2026-03-11 12:05:21,700 - INFO - patching driver executable C:\Users\Execo Training\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-03-11 12:05:25,851 - INFO - Auto-detecting the latest available data period from JPX...
+2026-03-11 12:06:03,197 - INFO - Latest available period detected: Feb. 2026
+2026-03-11 12:06:03,197 - INFO - 
 --- Processing Category: ETFs ---
-2025-10-21 10:25:42,258 - INFO - Navigated to 'ETFs' > 'Monthly' tab.
-2025-10-21 10:25:44,259 - INFO - Attempting to select year '2025' from dropdown...
-2025-10-21 10:25:44,320 - INFO - Successfully selected year '2025'. Loading data...
-2025-10-21 10:25:47,425 - INFO - [NEW] Downloading 'etf_m2509.xls'...
-2025-10-21 10:25:49,816 - INFO - [SUCCESS] Saved to: data\raw_downloads\etf_m2509.xls
-2025-10-21 10:25:49,817 - INFO - 
+2026-03-11 12:06:04,633 - INFO - Navigated to 'ETFs' > 'Monthly' tab.
+2026-03-11 12:06:06,634 - INFO - Attempting to select year '2026' from dropdown...
+2026-03-11 12:06:06,677 - INFO - Successfully selected year '2026'. Loading data...
+2026-03-11 12:06:09,787 - INFO - [NEW] Downloading 'etf_m2602.xls'...
+2026-03-11 12:06:11,794 - INFO - [SUCCESS] Saved to: data\raw_downloads\etf_m2602.xls
+2026-03-11 12:06:11,794 - INFO - 
 --- Processing Category: REITs ---
-2025-10-21 10:25:51,620 - INFO - Navigated to 'REITs' > 'Monthly' tab.
-2025-10-21 10:25:53,621 - INFO - Attempting to select year '2025' from dropdown...
-2025-10-21 10:25:53,672 - INFO - Successfully selected year '2025'. Loading data...
-2025-10-21 10:25:56,760 - INFO - [NEW] Downloading 'reit_m2509.xls'...
-2025-10-21 10:25:57,289 - INFO - [SUCCESS] Saved to: data\raw_downloads\reit_m2509.xls
-2025-10-21 10:25:57,549 - INFO - Browser closed.
-2025-10-21 10:25:57,549 - INFO - Saving updated download log to 'jpx_download_log.json'...
-2025-10-21 10:25:57,550 - INFO - 
+2026-03-11 12:06:13,257 - INFO - Navigated to 'REITs' > 'Monthly' tab.
+2026-03-11 12:06:15,258 - INFO - Attempting to select year '2026' from dropdown...
+2026-03-11 12:06:15,292 - INFO - Successfully selected year '2026'. Loading data...
+2026-03-11 12:06:18,376 - INFO - [NEW] Downloading 'reit_m2602.xls'...
+2026-03-11 12:06:19,104 - INFO - [SUCCESS] Saved to: data\raw_downloads\reit_m2602.xls
+2026-03-11 12:06:19,380 - INFO - Browser closed.
+2026-03-11 12:06:19,380 - INFO - Saving updated download log to 'jpx_download_log.json'...
+2026-03-11 12:06:19,381 - INFO - 
 ✅ Download process complete. 2 file(s) are ready for processing.
-2025-10-21 10:25:57,550 - INFO - Adaptive JTMD Extractor initialized. Input: 'data\raw_downloads', Output: 'data\final_output'
-2025-10-21 10:25:57,550 - INFO - ============================================================
-2025-10-21 10:25:57,550 - INFO - 🧠 Starting Adaptive Data Extractor
-2025-10-21 10:25:57,551 - INFO - ============================================================
-2025-10-21 10:25:57,551 - INFO - 📁 Processing: etf_m2406.xls
-2025-10-21 10:25:57,630 - INFO - Extracted 42/42 data points for ETF.
-2025-10-21 10:25:57,630 - INFO - 📁 Processing: etf_m2506.xls
-2025-10-21 10:25:57,669 - INFO - Extracted 42/42 data points for ETF.
-2025-10-21 10:25:57,669 - INFO - 📁 Processing: etf_m2507.xls
-2025-10-21 10:25:57,701 - INFO - Extracted 42/42 data points for ETF.
-2025-10-21 10:25:57,701 - INFO - 📁 Processing: etf_m2509.xls
-2025-10-21 10:25:57,732 - INFO - Extracted 42/42 data points for ETF.
-2025-10-21 10:25:57,733 - INFO - 📁 Processing: reit_m2406.xls
-2025-10-21 10:25:57,771 - INFO - Extracted 42/42 data points for REIT.
-2025-10-21 10:25:57,771 - INFO - 📁 Processing: reit_m2506.xls
-2025-10-21 10:25:57,801 - INFO - Extracted 42/42 data points for REIT.
-2025-10-21 10:25:57,802 - INFO - 📁 Processing: reit_m2507.xls
-2025-10-21 10:25:57,834 - INFO - Extracted 42/42 data points for REIT.
-2025-10-21 10:25:57,834 - INFO - 📁 Processing: reit_m2509.xls
-2025-10-21 10:25:57,864 - INFO - Extracted 42/42 data points for REIT.
-2025-10-21 10:25:57,900 - INFO - ✅ Created data CSV: data\final_output\JTMD_DATA_20251021.csv
-2025-10-21 10:25:57,903 - INFO - ✅ Created metadata CSV: data\final_output\JTMD_META_20251021.csv
-2025-10-21 10:25:57,933 - INFO - 📦 Created ZIP archive: data\final_output\JTMD_20251021.zip
-2025-10-21 10:25:57,933 - INFO - 🎉 Adaptive extraction process completed successfully!
-2025-10-21 10:25:57,934 - INFO - ==========================================================
-2025-10-21 10:25:57,934 - INFO - ✅ PIPELINE FINISHED IN 49.48 SECONDS
-2025-10-21 10:25:57,934 - INFO - ==========================================================
+2026-03-11 12:06:19,381 - INFO - Adaptive JTMD Extractor initialized. Input: 'data\raw_downloads', Output: 'output'
+2026-03-11 12:06:19,381 - INFO - ============================================================
+2026-03-11 12:06:19,382 - INFO - 🧠 Starting Adaptive Data Extractor
+2026-03-11 12:06:19,382 - INFO - ============================================================
+2026-03-11 12:06:19,382 - INFO - 📁 Processing: etf_m2602.xls
+2026-03-11 12:06:19,427 - INFO - Extracted 42/42 data points for ETF.
+2026-03-11 12:06:19,427 - INFO - 📁 Processing: reit_m2602.xls
+2026-03-11 12:06:19,463 - INFO - Extracted 42/42 data points for REIT.
+2026-03-11 12:06:19,474 - INFO - ✅ Created data CSV: output\JTMD_DATA_20260311.csv
+2026-03-11 12:06:19,477 - INFO - ✅ Created metadata CSV: output\JTMD_META_20260311.csv
+2026-03-11 12:06:19,490 - INFO - 📦 Created ZIP archive: output\JTMD_20260311.zip
+2026-03-11 12:06:19,490 - INFO - 🎉 Adaptive extraction process completed successfully!
+2026-03-11 12:06:19,491 - INFO - ==========================================================
+2026-03-11 12:06:19,491 - INFO - ✅ PIPELINE FINISHED IN 59.64 SECONDS
+2026-03-11 12:06:19,491 - INFO - ==========================================================

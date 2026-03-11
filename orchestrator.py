@@ -20,6 +20,7 @@ import os
 import re
 import zipfile
 import configparser
+import subprocess
 from pathlib import Path
 from urllib.parse import urljoin
 from datetime import datetime
@@ -81,14 +82,15 @@ class JPXDownloader:
     
     def __init__(self, config):
         """Initializes the downloader with configuration."""
-        self.target_year = config['year']
-        self.target_month_num = config['month']
-        self.target_month_abbr = self.MONTH_ABBREVIATIONS.get(self.target_month_num)
-        
-        self.download_dir = Path(config['download_directory'])
-        self.headless = config['headless_mode'].lower() == 'true'
+        self.target_year = config.get('year')
+        self.target_month_num = config.get('month')
+        self.target_month_abbr = self.MONTH_ABBREVIATIONS.get(self.target_month_num) if self.target_month_num else None
+        self.auto_detect = not self.target_year or not self.target_month_num
+
+        self.download_dir = Path(config.get('download_directory', 'data/raw_downloads'))
+        self.headless = config.get('headless_mode', 'true').lower() == 'true'
         self.log_file_path = self.download_dir / "jpx_download_log.json"
-        
+
         self.download_dir.mkdir(parents=True, exist_ok=True)
         self.downloaded_files_log = self._load_download_log()
         self.session = requests.Session()
@@ -120,6 +122,100 @@ class JPXDownloader:
             logger.error(f"Network error downloading {url}. Error: {e}")
             return False
 
+    def _get_chrome_major_version(self):
+        """Detects the installed Chrome major version number."""
+        # Try Windows registry first
+        try:
+            import winreg
+            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Google\Chrome\BLBeacon")
+            version, _ = winreg.QueryValueEx(key, "version")
+            winreg.CloseKey(key)
+            return int(version.split('.')[0])
+        except Exception:
+            pass
+        # Try known Chrome executable paths
+        chrome_paths = [
+            os.path.expanduser(r"~\AppData\Local\Google\Chrome\Application\chrome.exe"),
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ]
+        for path in chrome_paths:
+            if os.path.exists(path):
+                try:
+                    result = subprocess.run([path, '--version'], capture_output=True, text=True, timeout=5)
+                    version = result.stdout.strip().split()[-1]
+                    return int(version.split('.')[0])
+                except Exception:
+                    continue
+        return None
+
+    def _find_latest_period(self, driver, wait):
+        """Navigates to the JPX page and auto-detects the most recent available data period."""
+        logger.info("Auto-detecting the latest available data period from JPX...")
+        driver.get(self.BASE_URL)
+
+        # Handle cookie banner
+        try:
+            cookie_button = wait.until(EC.element_to_be_clickable((By.XPATH, "//button[contains(text(), 'Agree')]")))
+            cookie_button.click()
+            logger.info("Accepted cookie banner.")
+            time.sleep(1)
+        except (TimeoutException, NoSuchElementException):
+            pass
+
+        wait.until(EC.element_to_be_clickable((By.LINK_TEXT, "ETFs"))).click()
+        time.sleep(1)
+        wait.until(EC.element_to_be_clickable((By.LINK_TEXT, "Monthly"))).click()
+        time.sleep(2)
+
+        # Get all years from the dropdown, newest first
+        archive_dropdown = wait.until(EC.visibility_of_element_located((By.CLASS_NAME, "backnumber")))
+        select = Select(archive_dropdown)
+        available_years = sorted(
+            [opt.text.strip() for opt in select.options if opt.text.strip().isdigit()],
+            reverse=True
+        )
+
+        month_order = ["Dec.", "Nov.", "Oct.", "Sep.", "Aug.", "Jul.", "Jun.", "May", "Apr.", "Mar.", "Feb.", "Jan."]
+        abbr_to_num = {v: k for k, v in self.MONTH_ABBREVIATIONS.items()}
+
+        for year in available_years:
+            select = Select(wait.until(EC.visibility_of_element_located((By.CLASS_NAME, "backnumber"))))
+            select.select_by_visible_text(year)
+            time.sleep(3)
+
+            soup = BeautifulSoup(driver.page_source, 'lxml')
+            thead = soup.find('thead')
+            if not thead:
+                continue
+
+            month_headers = [th.text.strip() for th in thead.find_all('th')]
+            table = thead.find_parent('table')
+            tbody = table.find('tbody') if table else None
+            if not tbody:
+                continue
+
+            rows = tbody.find_all('tr')
+            excel_row = rows[1] if len(rows) > 1 else None
+            if not excel_row:
+                continue
+
+            cells = excel_row.find_all('td')
+            for month_abbr in month_order:
+                if month_abbr not in month_headers:
+                    continue
+                idx = month_headers.index(month_abbr)
+                if idx >= len(cells):
+                    continue
+                link = cells[idx].find('a', href=lambda h: h and 'etf_m' in h and (h.endswith('.xls') or h.endswith('.xlsx')))
+                if link:
+                    month_num = abbr_to_num[month_abbr]
+                    logger.info(f"Latest available period detected: {month_abbr} {year}")
+                    return year, month_num, month_abbr
+
+        logger.error("Could not auto-detect any available period from JPX.")
+        return None, None, None
+
     def _setup_chrome_options(self):
         """Prepares Chrome options for undetected_chromedriver."""
         options = uc.ChromeOptions()
@@ -144,28 +240,41 @@ class JPXDownloader:
         logger.info(f"🚀 Starting JPX Downloader for {self.target_month_abbr} {self.target_year}")
         logger.info("="*60)
 
-        if not self.target_month_abbr:
-            logger.error(f"Invalid month configured: {self.target_month_num}. Please use a two-digit format (01-12).")
-            return False
-
         driver = None
         files_downloaded_this_run = 0
         try:
             options = self._setup_chrome_options()
-            driver = uc.Chrome(options=options)
+            chrome_version = self._get_chrome_major_version()
+            if chrome_version:
+                logger.info(f"Detected Chrome version: {chrome_version}. Using matching ChromeDriver.")
+                driver = uc.Chrome(options=options, version_main=chrome_version)
+            else:
+                logger.warning("Could not detect Chrome version. Letting undetected_chromedriver auto-detect.")
+                driver = uc.Chrome(options=options)
             wait = WebDriverWait(driver, 20)
-            
-            logger.info(f"Navigating to JPX website: {self.BASE_URL}")
-            driver.get(self.BASE_URL)
-            
-            # Handle cookie banner
-            try:
-                cookie_button = wait.until(EC.element_to_be_clickable((By.XPATH, "//button[contains(text(), 'Agree')]")))
-                cookie_button.click()
-                logger.info("Accepted cookie banner.")
-                time.sleep(1)
-            except (TimeoutException, NoSuchElementException):
-                logger.info("Cookie banner not found or already accepted.")
+
+            # Auto-detect latest period if not configured
+            if self.auto_detect:
+                year, month_num, month_abbr = self._find_latest_period(driver, wait)
+                if not year:
+                    return False
+                self.target_year = year
+                self.target_month_num = month_num
+                self.target_month_abbr = month_abbr
+            else:
+                if not self.target_month_abbr:
+                    logger.error(f"Invalid month configured: {self.target_month_num}. Please use a two-digit format (01-12).")
+                    return False
+                # Navigate and handle cookie banner for non-auto mode
+                logger.info(f"Navigating to JPX website: {self.BASE_URL}")
+                driver.get(self.BASE_URL)
+                try:
+                    cookie_button = wait.until(EC.element_to_be_clickable((By.XPATH, "//button[contains(text(), 'Agree')]")))
+                    cookie_button.click()
+                    logger.info("Accepted cookie banner.")
+                    time.sleep(1)
+                except (TimeoutException, NoSuchElementException):
+                    logger.info("Cookie banner not found or already accepted.")
 
             categories_to_process = {"ETFs": "etf_m", "REITs": "reit_m"}
 
@@ -520,20 +629,27 @@ class AdaptiveJTMDExtractor:
 # --- PART 3: MAIN ORCHESTRATION ---
 
 def load_config():
-    """Loads settings from config.ini."""
-    parser = configparser.ConfigParser()
+    """Loads settings from config.ini. All values are optional — missing ones use defaults."""
+    defaults = {
+        'year': None,
+        'month': None,
+        'download_directory': 'data/raw_downloads',
+        'output_directory': 'data/final_output',
+        'headless_mode': 'true'
+    }
     config_path = Path('config.ini')
     if not config_path.exists():
-        logger.critical(f"FATAL: Configuration file '{config_path}' not found.")
-        sys.exit(1)
-    
+        logger.info("No config.ini found. Using defaults with auto-detection for target period.")
+        return defaults
+
+    parser = configparser.ConfigParser()
     parser.read(config_path)
     return {
-        'year': parser.get('SETTINGS', 'year'),
-        'month': parser.get('SETTINGS', 'month'),
-        'download_directory': parser.get('PATHS', 'download_directory'),
-        'output_directory': parser.get('PATHS', 'output_directory'),
-        'headless_mode': parser.get('SCRAPER', 'headless_mode')
+        'year': None,
+        'month': None,
+        'download_directory': parser.get('PATHS', 'download_directory', fallback=defaults['download_directory']),
+        'output_directory': parser.get('PATHS', 'output_directory', fallback=defaults['output_directory']),
+        'headless_mode': parser.get('SCRAPER', 'headless_mode', fallback=defaults['headless_mode'])
     }
 
 def main():
@@ -546,7 +662,8 @@ def main():
     try:
         # 1. Load configuration
         config = load_config()
-        logger.info(f"Configuration loaded for Target: {config['month']}-{config['year']}.")
+        target_label = f"{config['month']}-{config['year']}" if config['year'] and config['month'] else "AUTO-DETECT"
+        logger.info(f"Configuration loaded. Target: {target_label}.")
         logger.info(f"Download Path: '{config['download_directory']}' | Output Path: '{config['output_directory']}'")
 
         # 2. Run the downloader
